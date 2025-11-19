@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aide-Mémoire Usinage PRO</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* --- STYLES PERSONNALISÉS --- */
+        .page { display: none; }
+        .page.active { display: block; }
+        
+        /* Styles pour le module de taraudage */
+        .thread-type-M { background-color: #dbeafe; border-color: #93c5fd; color: #1e3a8a; }
+        .thread-type-UNF { background-color: #dcfce7; border-color: #86efac; color: #14532d; }
+        .thread-type-GAZ { background-color: #fef9c3; border-color: #fde047; color: #713f12; }
+
+        /* Modal Abaque */
+        #abac-modal {
+            transition: opacity 0.3s ease;
+        }
+        #abac-modal.hidden {
+            pointer-events: none;
+            opacity: 0;
+        }
+        #abac-modal:not(.hidden) {
+            pointer-events: auto;
+            opacity: 1;
+        }
+        
+        /* Tableaux compacts */
+        .compact-table th, .compact-table td {
+            padding: 0.5rem;
+            font-size: 0.875rem;
+        }
+        .clickable-row:hover {
+            background-color: #e0e7ff;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col">
+
+    <!-- HEADER -->
+    <header class="bg-indigo-700 text-white shadow-lg sticky top-0 z-40">
+        <div class="container mx-auto px-4 py-3 flex flex-wrap justify-between items-center">
+            <h1 class="text-xl md:text-2xl font-bold flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                Aide-Mémoire Usinage
+            </h1>
+            <nav class="flex space-x-1 md:space-x-4 text-sm md:text-base overflow-x-auto">
+                <button class="nav-link px-3 py-2 rounded hover:bg-indigo-600 transition" data-page="vitesse-avance">Coupe</button>
+                <button class="nav-link px-3 py-2 rounded hover:bg-indigo-600 transition" data-page="taraudage">Taraudage</button>
+                <button class="nav-link px-3 py-2 rounded hover:bg-indigo-600 transition" data-page="trigo">Trigo</button>
+                <button class="nav-link px-3 py-2 rounded hover:bg-indigo-600 transition" data-page="poids">Poids</button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container mx-auto p-4 flex-grow">
+
+        <!-- MODULE 1: VITESSE & AVANCE -->
+        <div id="vitesse-avance" class="page active bg-white rounded-lg shadow-lg p-6">
+            <div class="flex justify-between items-center border-b pb-4 mb-6">
+                <h2 class="text-2xl font-bold text-gray-800">Calcul Conditions de Coupe</h2>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Entrées -->
+                <div class="lg:col-span-2 space-y-5">
+                    <div class="bg-gray-50 p-4 rounded-lg border">
+                        <h3 class="font-bold text-gray-700 mb-3">1. Opération & Outil</h3>
+                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-600">Opération</label>
+                                <select id="coupe-operation" class="coupe-input w-full rounded-md border-gray-300 border p-2 mt-1">
+                                    <option value="fraisage">Fraisage</option>
+                                    <option value="tournage">Tournage</option>
+                                    <option value="percage">Perçage</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-600">Diamètre (mm)</label>
+                                <input type="number" id="diametre-outil" class="coupe-input w-full rounded-md border-gray-300 border p-2 mt-1" value="10">
+                            </div>
+                         </div>
+                    </div>
+
+                    <div class="bg-gray-50 p-4 rounded-lg border relative">
+                        <h3 class="font-bold text-gray-700 mb-3">2. Paramètres de Coupe</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-600 flex justify-between">
+                                    Vitesse de Coupe (Vc m/min)
+                                    <button id="btn-open-abac" class="text-xs bg-indigo-600 text-white px-2 py-0.5 rounded hover:bg-indigo-700 transition">
+                                        📖 ABAQUE
+                                    </button>
+                                </label>
+                                <input type="number" id="vc" class="coupe-input w-full rounded-md border-gray-300 border p-2 mt-1" value="100">
+                            </div>
+                            
+                            <!-- Inputs dynamiques selon l'opération -->
+                            <div id="input-fz-group">
+                                <label class="block text-sm font-medium text-gray-600">Avance par Dent (fz)</label>
+                                <input type="number" id="avance-dent" class="coupe-input w-full rounded-md border-gray-300 border p-2 mt-1" value="0.05">
+                            </div>
+                            <div id="input-f-group" class="hidden">
+                                <label class="block text-sm font-medium text-gray-600">Avance par Tour (f)</label>
+                                <input type="number" id="avance-tour" class="coupe-input w-full rounded-md border-gray-300 border p-2 mt-1" value="0.1">
+                            </div>
+                            
+                            <div id="input-z-group">
+                                <label class="block text-sm font-medium text-gray-600">Nombre de Dents (Z)</label>
+                                <input type="number" id="nombre-dents" class="coupe-input w-full rounded-md border-gray-300 border p-2 mt-1" value="4">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Résultats -->
+                <div class="bg-indigo-50 p-6 rounded-lg border border-indigo-200 flex flex-col justify-center space-y-6">
+                    <div>
+                        <span class="block text-sm font-semibold text-indigo-600 uppercase tracking-wide">Vitesse de Rotation (N)</span>
+                        <div class="flex items-baseline mt-1">
+                            <span id="result-n" class="text-4xl font-extrabold text-indigo-900">--</span>
+                            <span class="ml-2 text-lg text-indigo-700">tr/min</span>
+                        </div>
+                    </div>
+                    <div class="border-t border-indigo-200 pt-4">
+                        <span class="block text-sm font-semibold text-indigo-600 uppercase tracking-wide">Vitesse d'Avance (Vf)</span>
+                        <div class="flex items-baseline mt-1">
+                            <span id="result-vf" class="text-4xl font-extrabold text-indigo-900">--</span>
+                            <span class="ml-2 text-lg text-indigo-700">mm/min</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODULE 2: TARAUDAGE -->
+        <div id="taraudage" class="page bg-white rounded-lg shadow-lg p-6">
+            <h2 class="text-2xl font-bold text-gray-800 border-b pb-4 mb-6">Tableau des Taraudages</h2>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="space-y-4">
+                    <input type="text" id="taraud-search" placeholder="Recherche (ex: M8, Gaz, UNF...)" class="w-full p-3 border rounded-lg shadow-sm focus:ring-2 focus:ring-indigo-500">
+                    <select id="taraud-size" class="w-full p-3 border rounded-lg shadow-sm h-64 bg-gray-50 font-mono text-sm" size="10"></select>
+                </div>
+                <div id="taraud-result-box" class="bg-gray-50 border-2 border-dashed border-gray-300 rounded-xl flex flex-col items-center justify-center p-8 transition-all duration-300">
+                    <h3 class="text-xl font-semibold text-gray-500 mb-2">Ø de Perçage</h3>
+                    <div class="flex items-baseline">
+                        <span id="result-percer" class="text-6xl font-black text-gray-400">--</span>
+                        <span class="text-xl text-gray-400 ml-2">mm</span>
+                    </div>
+                    <div class="mt-8 w-full space-y-2 text-sm">
+                        <div class="flex justify-between border-b pb-1"><span class="text-gray-500">Désignation :</span> <span id="info-name" class="font-bold text-gray-800">--</span></div>
+                        <div class="flex justify-between border-b pb-1"><span class="text-gray-500">Diamètre Nominal :</span> <span id="info-d" class="font-bold text-gray-800">--</span></div>
+                        <div class="flex justify-between border-b pb-1"><span class="text-gray-500">Pas :</span> <span id="info-p" class="font-bold text-gray-800">--</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODULE 3: TRIGO -->
+        <div id="trigo" class="page bg-white rounded-lg shadow-lg p-6">
+            <h2 class="text-2xl font-bold text-gray-800 border-b pb-4 mb-6">Trigonométrie (Triangle Rectangle)</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div class="bg-gray-50 p-6 rounded-lg border">
+                    <h3 class="font-bold mb-4 text-gray-700">Entrées (2 valeurs requises)</h3>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div><label class="text-xs text-gray-500">Côté A</label><input type="number" id="tri-a" class="tri-input w-full p-2 border rounded"></div>
+                        <div><label class="text-xs text-gray-500">Côté B</label><input type="number" id="tri-b" class="tri-input w-full p-2 border rounded"></div>
+                        <div><label class="text-xs text-gray-500">Hypoténuse C</label><input type="number" id="tri-c" class="tri-input w-full p-2 border rounded"></div>
+                        <div><label class="text-xs text-gray-500">Angle α (°)</label><input type="number" id="tri-alpha" class="tri-input w-full p-2 border rounded"></div>
+                    </div>
+                    <div class="mt-4 flex gap-2">
+                        <button id="btn-calc-trigo" class="flex-1 bg-indigo-600 text-white py-2 rounded hover:bg-indigo-700">Calculer</button>
+                        <button id="btn-reset-trigo" class="px-4 bg-gray-300 text-gray-700 py-2 rounded hover:bg-gray-400">Effacer</button>
+                    </div>
+                    <p id="trigo-error" class="text-red-500 text-xs mt-2 h-4"></p>
+                </div>
+                
+                <div class="relative flex flex-col items-center justify-center bg-teal-50 border border-teal-200 rounded-lg p-6">
+                    <!-- SVG Triangle Visualization -->
+                    <svg viewBox="0 0 200 150" class="w-48 h-36 drop-shadow-md mb-4">
+                        <polygon points="30,120 170,120 170,40" fill="white" stroke="#0f766e" stroke-width="2"/>
+                        <text x="100" y="135" text-anchor="middle" class="text-xs" fill="#0f766e">B (Adjacent)</text>
+                        <text x="180" y="80" text-anchor="start" class="text-xs" fill="#0f766e">A (Opposé)</text>
+                        <text x="90" y="70" text-anchor="end" class="text-xs" fill="#0f766e">C (Hyp)</text>
+                        <path d="M30,120 L50,120 A20,20 0 0,0 48,110 Z" fill="none" stroke="red"/>
+                        <text x="60" y="115" class="text-xs font-bold" fill="red">α</text>
+                    </svg>
+                    <div class="grid grid-cols-2 gap-x-8 gap-y-2 text-sm w-full">
+                        <div class="flex justify-between"><span>Côté A:</span> <span id="res-a" class="font-bold text-teal-800">--</span></div>
+                        <div class="flex justify-between"><span>Angle α:</span> <span id="res-alpha" class="font-bold text-teal-800">--</span></div>
+                        <div class="flex justify-between"><span>Côté B:</span> <span id="res-b" class="font-bold text-teal-800">--</span></div>
+                        <div class="flex justify-between"><span>Angle β:</span> <span id="res-beta" class="font-bold text-teal-800">--</span></div>
+                        <div class="flex justify-between"><span>Hyp C:</span> <span id="res-c" class="font-bold text-teal-800">--</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODULE 4: POIDS -->
+        <div id="poids" class="page bg-white rounded-lg shadow-lg p-6">
+            <h2 class="text-2xl font-bold text-gray-800 border-b pb-4 mb-6">Calculateur de Poids</h2>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 space-y-6">
+                    <!-- Base -->
+                    <div class="bg-gray-50 p-4 rounded border">
+                        <h3 class="font-bold text-gray-700 mb-2">1. Matériau & Forme Principale</h3>
+                        <div class="grid grid-cols-2 gap-4 mb-4">
+                            <select id="mat-densite" class="p-2 border rounded w-full poids-trigger">
+                                <option value="7.85">Acier (7.85)</option>
+                                <option value="7.9">Inox (7.9)</option>
+                                <option value="2.7">Aluminium (2.7)</option>
+                                <option value="8.96">Cuivre (8.96)</option>
+                                <option value="8.4">Laiton (8.4)</option>
+                                <option value="1.41">POM / Plastique (1.41)</option>
+                            </select>
+                            <select id="base-shape" class="p-2 border rounded w-full poids-trigger">
+                                <option value="rond">Cylindre (Rond)</option>
+                                <option value="carre">Bloc (Carré/Rect)</option>
+                                <option value="tube">Tube (Rond Creux)</option>
+                            </select>
+                        </div>
+                        <!-- Inputs dynamiques Base -->
+                        <div id="inputs-base" class="grid grid-cols-3 gap-2">
+                            <!-- Rempli par JS -->
+                        </div>
+                    </div>
+
+                    <!-- Operation -->
+                    <div class="bg-yellow-50 p-4 rounded border border-yellow-200">
+                        <h3 class="font-bold text-yellow-800 mb-2">2. Opération (Ajout / Retrait)</h3>
+                        <div class="flex gap-4 mb-3">
+                            <label class="flex items-center"><input type="radio" name="op-mode" value="none" checked class="mr-2 poids-trigger">Aucune</label>
+                            <label class="flex items-center"><input type="radio" name="op-mode" value="sub" class="mr-2 poids-trigger">Soustraire (Trou/Poche)</label>
+                            <label class="flex items-center"><input type="radio" name="op-mode" value="add" class="mr-2 poids-trigger">Ajouter (Bossage)</label>
+                        </div>
+                        <div id="op-inputs-container" class="hidden">
+                             <select id="op-shape" class="p-2 border rounded w-full mb-3 poids-trigger">
+                                <option value="rond">Cylindre (Perçage/Alesage)</option>
+                                <option value="carre">Bloc (Poche/Rainure)</option>
+                            </select>
+                            <div id="inputs-op" class="grid grid-cols-3 gap-2">
+                                <!-- Rempli par JS -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Resultat Poids -->
+                <div class="bg-purple-50 border border-purple-200 p-6 rounded-lg flex flex-col justify-center items-center shadow-inner">
+                    <h3 class="text-purple-800 font-bold text-lg mb-4">Poids Total</h3>
+                    <span id="total-weight" class="text-6xl font-black text-purple-700">0.00</span>
+                    <span class="text-xl text-purple-500">kg</span>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- MODAL ABAQUE -->
+    <div id="abac-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-5xl h-[90vh] flex flex-col m-4">
+            <!-- Modal Header -->
+            <div class="flex justify-between items-center p-4 border-b bg-indigo-50 rounded-t-xl">
+                <h3 class="text-xl font-bold text-indigo-900">Abaque Conditions de Coupe</h3>
+                <button id="close-abac" class="text-gray-500 hover:text-red-500 text-2xl font-bold">&times;</button>
+            </div>
+            
+            <!-- Modal Body -->
+            <div class="p-4 flex-grow overflow-hidden flex flex-col">
+                <!-- Filters -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                    <div>
+                        <label class="text-xs font-bold text-gray-500 uppercase">Opération</label>
+                        <select id="abac-filter-op" class="w-full border p-2 rounded bg-gray-50">
+                            <option value="all">Tout</option>
+                            <option value="Fraisage">Fraisage</option>
+                            <option value="Tournage">Tournage</option>
+                            <option value="Perçage">Perçage</option>
+                            <option value="Taraudage">Taraudage</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-gray-500 uppercase">Matière</label>
+                        <select id="abac-filter-mat" class="w-full border p-2 rounded bg-gray-50">
+                            <option value="all">Tout</option>
+                            <option value="Acier">Acier (Doux/Dur)</option>
+                            <option value="Inox">Inox (APX4, 304...)</option>
+                            <option value="Alu">Aluminium</option>
+                            <option value="Fonte">Fonte</option>
+                        </select>
+                    </div>
+                     <div>
+                        <label class="text-xs font-bold text-gray-500 uppercase">Outil</label>
+                        <select id="abac-filter-tool" class="w-full border p-2 rounded bg-gray-50">
+                            <option value="all">Tout</option>
+                            <option value="Carbure">Carbure (Mono/Plaq)</option>
+                            <option value="HSS">HSS</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Table Scrollable -->
+                <div class="overflow-y-auto flex-grow border rounded">
+                    <table class="w-full text-left compact-table">
+                        <thead class="bg-gray-100 sticky top-0">
+                            <tr>
+                                <th>Opération</th>
+                                <th>Matière</th>
+                                <th>Outil</th>
+                                <th>Vc (m/min)</th>
+                                <th>Avance (fz/f)</th>
+                                <th>ap (mm)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="abac-table-body" class="divide-y divide-gray-200">
+                            <!-- Rempli par JS -->
+                        </tbody>
+                    </table>
+                </div>
+                <p class="text-xs text-gray-500 mt-2 italic">* Cliquez sur une ligne pour insérer les valeurs Vc et fz dans le calculateur.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            // --- NAVIGATION ---
+            const pages = document.querySelectorAll('.page');
+            const navButtons = document.querySelectorAll('.nav-link');
+
+            navButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    // UI update
+                    navButtons.forEach(b => b.classList.remove('bg-indigo-800')); // visual feedback
+                    
+                    // Page logic
+                    const target = btn.dataset.page;
+                    pages.forEach(p => p.classList.remove('active'));
+                    document.getElementById(target).classList.add('active');
+                });
+            });
+
+            // --------------------------------------------------------
+            // MODULE 1: CALCUL DE COUPE (Avec Abaque)
+            // --------------------------------------------------------
+            
+            // Elements
+            const opSelect = document.getElementById('coupe-operation');
+            const inpDiam = document.getElementById('diametre-outil');
+            const inpVc = document.getElementById('vc');
+            const inpFz = document.getElementById('avance-dent');
+            const inpF = document.getElementById('avance-tour');
+            const inpZ = document.getElementById('nombre-dents');
+            const resN = document.getElementById('result-n');
+            const resVf = document.getElementById('result-vf');
+            
+            const grpFz = document.getElementById('input-fz-group');
+            const grpF = document.getElementById('input-f-group');
+            const grpZ = document.getElementById('input-z-group');
+
+            function calcCoupe() {
+                const op = opSelect.value;
+                const D = parseFloat(inpDiam.value) || 0;
+                const Vc = parseFloat(inpVc.value) || 0;
+                
+                // UI Toggle
+                if (op === 'tournage') {
+                    grpFz.classList.add('hidden');
+                    grpZ.classList.add('hidden');
+                    grpF.classList.remove('hidden');
+                } else {
+                    grpFz.classList.remove('hidden');
+                    grpZ.classList.remove('hidden');
+                    grpF.classList.add('hidden');
+                }
+
+                if (D === 0) return;
+
+                // Calcul N
+                const N = (Vc * 1000) / (Math.PI * D);
+                resN.textContent = N.toFixed(0);
+
+                // Calcul Vf
+                let Vf = 0;
+                if (op === 'tournage') {
+                    const f = parseFloat(inpF.value) || 0;
+                    Vf = N * f; // mm/min sur tournage c'est rare mais bon pour la consistance
+                } else {
+                    const fz = parseFloat(inpFz.value) || 0;
+                    const Z = parseFloat(inpZ.value) || 1;
+                    Vf = N * fz * Z;
+                }
+                resVf.textContent = Vf.toFixed(0);
+            }
+
+            // Listeners Coupe
+            [opSelect, inpDiam, inpVc, inpFz, inpF, inpZ].forEach(el => el.addEventListener('input', calcCoupe));
+            calcCoupe(); // Init
+
+            // --- LOGIQUE ABAQUE ---
+            const modal = document.getElementById('abac-modal');
+            const btnOpenAbac = document.getElementById('btn-open-abac');
+            const btnCloseAbac = document.getElementById('close-abac');
+            const tableBody = document.getElementById('abac-table-body');
+            const filterOp = document.getElementById('abac-filter-op');
+            const filterMat = document.getElementById('abac-filter-mat');
+            const filterTool = document.getElementById('abac-filter-tool');
+
+            // Données Abaque (Exemple riche)
+            const abaqueDB = [
+                { op: 'Fraisage', mat: 'Acier Doux (<700 N)', tool: 'HSS', vc: '25-35', fz: '0.05', ap: '0.5xD' },
+                { op: 'Fraisage', mat: 'Acier Doux (<700 N)', tool: 'Carbure Mono', vc: '100-160', fz: '0.04', ap: '1xD' },
+                { op: 'Fraisage', mat: 'Acier Dur (1100 N)', tool: 'Plaquette', vc: '120-180', fz: '0.15', ap: '2-3mm' },
+                { op: 'Fraisage', mat: 'Acier Dur (1100 N)', tool: 'Carbure Mono', vc: '70-100', fz: '0.03', ap: '0.5xD' },
+                { op: 'Fraisage', mat: 'Inox (APX4/304)', tool: 'Carbure Mono', vc: '60-90', fz: '0.03', ap: '0.5xD' },
+                { op: 'Fraisage', mat: 'Inox (APX4/304)', tool: 'Plaquette', vc: '100-160', fz: '0.10', ap: '2mm' },
+                { op: 'Fraisage', mat: 'Aluminium', tool: 'Carbure Mono', vc: '300-800', fz: '0.08', ap: '1.5xD' },
+                
+                { op: 'Tournage', mat: 'Acier Doux', tool: 'Plaquette', vc: '250-350', fz: '0.25', ap: '2-4mm' },
+                { op: 'Tournage', mat: 'Acier Dur (Traité)', tool: 'Plaquette', vc: '120-180', fz: '0.15', ap: '1-2mm' },
+                { op: 'Tournage', mat: 'Inox (316L)', tool: 'Plaquette', vc: '140-200', fz: '0.20', ap: '2mm' },
+                
+                { op: 'Perçage', mat: 'Acier Doux', tool: 'HSS', vc: '20-30', fz: '0.10', ap: '-' },
+                { op: 'Perçage', mat: 'Acier Doux', tool: 'Carbure', vc: '70-90', fz: '0.15', ap: '-' },
+                { op: 'Perçage', mat: 'Aluminium', tool: 'HSS', vc: '40-60', fz: '0.20', ap: '-' },
+                
+                { op: 'Taraudage', mat: 'Acier', tool: 'HSS', vc: '8-12', fz: '-', ap: '-' },
+                { op: 'Taraudage', mat: 'Aluminium', tool: 'HSS', vc: '15-25', fz: '-', ap: '-' },
+            ];
+
+            function renderAbaque() {
+                tableBody.innerHTML = '';
+                const fOp = filterOp.value;
+                const fMat = filterMat.value;
+                const fTool = filterTool.value;
+
+                const filtered = abaqueDB.filter(item => {
+                    return (fOp === 'all' || item.op === fOp) &&
+                           (fMat === 'all' || item.mat.includes(fMat)) &&
+                           (fTool === 'all' || item.tool.includes(fTool));
+                });
+
+                filtered.forEach(row => {
+                    const tr = document.createElement('tr');
+                    tr.className = "clickable-row border-b border-gray-100";
+                    tr.innerHTML = `
+                        <td>${row.op}</td>
+                        <td class="font-medium">${row.mat}</td>
+                        <td>${row.tool}</td>
+                        <td class="text-indigo-700 font-bold">${row.vc}</td>
+                        <td>${row.fz}</td>
+                        <td>${row.ap}</td>
+                    `;
+                    // Click pour remplir
+                    tr.addEventListener('click', () => {
+                        // Extraire une valeur moyenne du range "100-160" -> 130
+                        let vcVal = row.vc.includes('-') ? 
+                                    (parseFloat(row.vc.split('-')[0]) + parseFloat(row.vc.split('-')[1])) / 2 : 
+                                    parseFloat(row.vc);
+                        let fzVal = parseFloat(row.fz) || 0;
+
+                        inpVc.value = vcVal;
+                        if(row.op === 'Tournage') {
+                            opSelect.value = 'tournage';
+                            inpF.value = fzVal; // fz colonne is actually f in turning logic here
+                        } else if (row.op === 'Perçage') {
+                            opSelect.value = 'percage';
+                            inpFz.value = fzVal;
+                        } else {
+                            opSelect.value = 'fraisage';
+                            inpFz.value = fzVal;
+                        }
+                        
+                        calcCoupe();
+                        modal.classList.add('hidden');
+                    });
+                    tableBody.appendChild(tr);
+                });
+            }
+
+            btnOpenAbac.addEventListener('click', () => { renderAbaque(); modal.classList.remove('hidden'); });
+            btnCloseAbac.addEventListener('click', () => modal.classList.add('hidden'));
+            [filterOp, filterMat, filterTool].forEach(el => el.addEventListener('change', renderAbaque));
+
+
+            // --------------------------------------------------------
+            // MODULE 2: TARAUDAGE (RECHERCHE + COULEURS)
+            // --------------------------------------------------------
+            const threadDB = [
+                { name: "M3 x 0.5", D: 3, P: 0.5, drill: 2.5, type: "M" },
+                { name: "M4 x 0.7", D: 4, P: 0.7, drill: 3.3, type: "M" },
+                { name: "M5 x 0.8", D: 5, P: 0.8, drill: 4.2, type: "M" },
+                { name: "M6 x 1.0", D: 6, P: 1.0, drill: 5.0, type: "M" },
+                { name: "M8 x 1.25", D: 8, P: 1.25, drill: 6.8, type: "M" },
+                { name: "M10 x 1.5", D: 10, P: 1.5, drill: 8.5, type: "M" },
+                { name: "M12 x 1.75", D: 12, P: 1.75, drill: 10.2, type: "M" },
+                { name: "M16 x 2.0", D: 16, P: 2.0, drill: 14.0, type: "M" },
+                { name: "M38 x 2.0", D: 38, P: 2.0, drill: 36.0, type: "M" }, // Specific request
+                
+                { name: "UNC 1/4-20", D: 6.35, P: 1.27, drill: 5.1, type: "UNF" }, // Vert (Imperial)
+                { name: "UNC 3/8-16", D: 9.52, P: 1.59, drill: 8.0, type: "UNF" },
+                { name: "UNF 7/8-14", D: 22.22, P: 1.81, drill: 20.4, type: "UNF" }, // Specific request
+                
+                { name: "G 1/8", D: 9.73, P: 0.91, drill: 8.8, type: "GAZ" },
+                { name: "G 1/4", D: 13.16, P: 1.34, drill: 11.8, type: "GAZ" },
+                { name: "G 3/8", D: 16.66, P: 1.34, drill: 15.25, type: "GAZ" },
+                { name: "G 1/2", D: 20.95, P: 1.81, drill: 19.0, type: "GAZ" },
+                { name: "G 3/4", D: 26.44, P: 1.81, drill: 24.5, type: "GAZ" }, // Specific request
+                { name: "G 7/8 (Rare)", D: 30.20, P: 1.81, drill: 28.25, type: "GAZ" } // Specific request
+            ];
+
+            const tSelect = document.getElementById('taraud-size');
+            const tSearch = document.getElementById('taraud-search');
+            const tBox = document.getElementById('taraud-result-box');
+
+            function renderThreads(filterText = '') {
+                tSelect.innerHTML = '';
+                const filtered = threadDB.filter(t => t.name.toLowerCase().includes(filterText.toLowerCase()));
+                
+                filtered.forEach((t, index) => {
+                    const opt = document.createElement('option');
+                    opt.value = index; // Store index in filtered array is risky, better store direct reference but simple here
+                    opt.textContent = t.name;
+                    opt.dataset.drill = t.drill;
+                    opt.dataset.p = t.P;
+                    opt.dataset.d = t.D;
+                    opt.dataset.type = t.type;
+                    tSelect.appendChild(opt);
+                });
+                
+                if(filtered.length > 0) {
+                    tSelect.selectedIndex = 0;
+                    updateTaraudInfo(filtered[0]);
+                }
+            }
+
+            function updateTaraudInfo(data) {
+                if (!data) return;
+                document.getElementById('result-percer').textContent = data.drill;
+                document.getElementById('info-name').textContent = data.name;
+                document.getElementById('info-d').textContent = data.D + ' mm';
+                document.getElementById('info-p').textContent = data.P + ' mm';
+
+                // Color logic
+                tBox.classList.remove('thread-type-M', 'thread-type-UNF', 'thread-type-GAZ');
+                tBox.classList.add('thread-type-' + data.type);
+            }
+
+            tSearch.addEventListener('input', (e) => renderThreads(e.target.value));
+            tSelect.addEventListener('change', () => {
+                const sel = tSelect.selectedOptions[0];
+                updateTaraudInfo({
+                    drill: sel.dataset.drill,
+                    name: sel.textContent,
+                    D: sel.dataset.d,
+                    P: sel.dataset.p,
+                    type: sel.dataset.type
+                });
+            });
+
+            renderThreads(); // Init
+
+
+            // --------------------------------------------------------
+            // MODULE 3: TRIGO
+            // --------------------------------------------------------
+            const btnCalcTri = document.getElementById('btn-calc-trigo');
+            const btnResetTri = document.getElementById('btn-reset-trigo');
+            const triErr = document.getElementById('trigo-error');
+
+            btnCalcTri.addEventListener('click', () => {
+                const a = parseFloat(document.getElementById('tri-a').value);
+                const b = parseFloat(document.getElementById('tri-b').value);
+                const c = parseFloat(document.getElementById('tri-c').value);
+                const alpha = parseFloat(document.getElementById('tri-alpha').value);
+
+                let vals = { a, b, c, alpha };
+                let count = Object.values(vals).filter(v => !isNaN(v) && v > 0).length;
+                
+                // Reset
+                document.getElementById('res-a').textContent = '--';
+                document.getElementById('res-b').textContent = '--';
+                document.getElementById('res-c').textContent = '--';
+                document.getElementById('res-alpha').textContent = '--';
+                document.getElementById('res-beta').textContent = '--';
+                triErr.textContent = "";
+
+                if (count < 2) {
+                    triErr.textContent = "Entrez au moins 2 valeurs !";
+                    return;
+                }
+
+                const toDeg = r => r * 180 / Math.PI;
+                const toRad = d => d * Math.PI / 180;
+
+                // Logique simple Pythagore/Trigo
+                // 1. Si 2 cotés
+                if(a && b) { vals.c = Math.sqrt(a*a + b*b); vals.alpha = toDeg(Math.atan(a/b)); }
+                else if(a && c) { vals.b = Math.sqrt(c*c - a*a); vals.alpha = toDeg(Math.asin(a/c)); }
+                else if(b && c) { vals.a = Math.sqrt(c*c - b*b); vals.alpha = toDeg(Math.acos(b/c)); }
+                // 2. Si 1 coté + angle
+                else if(a && alpha) { vals.c = a / Math.sin(toRad(alpha)); vals.b = a / Math.tan(toRad(alpha)); }
+                else if(b && alpha) { vals.a = b * Math.tan(toRad(alpha)); vals.c = b / Math.cos(toRad(alpha)); }
+                else if(c && alpha) { vals.a = c * Math.sin(toRad(alpha)); vals.b = c * Math.cos(toRad(alpha)); }
+
+                document.getElementById('res-a').textContent = vals.a.toFixed(2);
+                document.getElementById('res-b').textContent = vals.b.toFixed(2);
+                document.getElementById('res-c').textContent = vals.c.toFixed(2);
+                document.getElementById('res-alpha').textContent = vals.alpha.toFixed(2) + '°';
+                document.getElementById('res-beta').textContent = (90 - vals.alpha).toFixed(2) + '°';
+            });
+
+            btnResetTri.addEventListener('click', () => {
+                 document.querySelectorAll('.tri-input').forEach(i => i.value = '');
+            });
+
+
+            // --------------------------------------------------------
+            // MODULE 4: POIDS MODULAIRE (Addition/Soustraction)
+            // --------------------------------------------------------
+            const triggers = document.querySelectorAll('.poids-trigger');
+            const inputsBase = document.getElementById('inputs-base');
+            const inputsOp = document.getElementById('inputs-op');
+            const opInputsContainer = document.getElementById('op-inputs-container');
+
+            function createInputs(container, type) {
+                container.innerHTML = '';
+                if(type === 'rond' || type === 'tube') {
+                    container.innerHTML = `<input type="number" placeholder="Diamètre (mm)" class="w-full p-2 border rounded dim-d">
+                                           <input type="number" placeholder="Longueur (mm)" class="w-full p-2 border rounded dim-l">`;
+                    if(type === 'tube') container.innerHTML += `<input type="number" placeholder="Epaisseur (mm)" class="w-full p-2 border rounded dim-t">`;
+                } else {
+                    container.innerHTML = `<input type="number" placeholder="Largeur (mm)" class="w-full p-2 border rounded dim-w">
+                                           <input type="number" placeholder="Hauteur (mm)" class="w-full p-2 border rounded dim-h">
+                                           <input type="number" placeholder="Longueur (mm)" class="w-full p-2 border rounded dim-l">`;
+                }
+                // Re-attach listeners on new inputs
+                container.querySelectorAll('input').forEach(i => i.addEventListener('input', calcPoids));
+            }
+
+            function getVolume(container, type) {
+                const d = parseFloat(container.querySelector('.dim-d')?.value) || 0;
+                const l = parseFloat(container.querySelector('.dim-l')?.value) || 0;
+                const w = parseFloat(container.querySelector('.dim-w')?.value) || 0;
+                const h = parseFloat(container.querySelector('.dim-h')?.value) || 0;
+                const t = parseFloat(container.querySelector('.dim-t')?.value) || 0;
+
+                if(type === 'rond') return Math.PI * Math.pow(d/2, 2) * l;
+                if(type === 'tube') return Math.PI * (Math.pow(d/2, 2) - Math.pow(d/2 - t, 2)) * l;
+                if(type === 'carre') return w * h * l;
+                return 0;
+            }
+
+            function updatePoidsUI() {
+                const opMode = document.querySelector('input[name="op-mode"]:checked').value;
+                opInputsContainer.classList.toggle('hidden', opMode === 'none');
+                
+                const baseShape = document.getElementById('base-shape').value;
+                // Only recreate if empty or changed (simple check)
+                if(inputsBase.dataset.shape !== baseShape) {
+                    createInputs(inputsBase, baseShape);
+                    inputsBase.dataset.shape = baseShape;
+                }
+
+                const opShape = document.getElementById('op-shape').value;
+                if(inputsOp.dataset.shape !== opShape) {
+                    createInputs(inputsOp, opShape);
+                    inputsOp.dataset.shape = opShape;
+                }
+                calcPoids();
+            }
+
+            function calcPoids() {
+                const densite = parseFloat(document.getElementById('mat-densite').value);
+                const volBase = getVolume(inputsBase, document.getElementById('base-shape').value);
+                
+                let volOp = 0;
+                const opMode = document.querySelector('input[name="op-mode"]:checked').value;
+                if(opMode !== 'none') {
+                    volOp = getVolume(inputsOp, document.getElementById('op-shape').value);
+                }
+
+                let totalVol = volBase;
+                if(opMode === 'sub') totalVol -= volOp;
+                if(opMode === 'add') totalVol += volOp;
+
+                // mm3 to cm3 (/1000) * density / 1000 (g to kg)
+                const weight = (totalVol / 1000 * densite) / 1000;
+                document.getElementById('total-weight').textContent = Math.max(0, weight).toFixed(3);
+            }
+
+            triggers.forEach(t => t.addEventListener('change', updatePoidsUI));
+            updatePoidsUI(); // Init
+
+        });
+    </script>
+</body>
+</html>
